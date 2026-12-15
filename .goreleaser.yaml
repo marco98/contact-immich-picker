@@ -1,0 +1,72 @@
+version: 2
+
+project_name: contact-immich-picker
+
+builds:
+  # Linux needs cgo (Gio's Vulkan/GL backend), so it is built natively on a Linux host.
+  - id: linux
+    main: .
+    binary: contact-immich-picker
+    goos: [linux]
+    goarch: [amd64]
+    env:
+      - CGO_ENABLED=1
+    ldflags:
+      - -s -w
+
+  # -H=windowsgui hides the console window.
+  - id: windows
+    main: .
+    binary: contact-immich-picker
+    goos: [windows]
+    goarch: [amd64]
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -H=windowsgui
+
+# Packs the Linux binary (about 12 MB to 4 MB). Windows is left unpacked: UPX-packed
+# executables often trigger antivirus false positives.
+upx:
+  - enabled: true
+    goos: [linux]
+    compress: best
+    lzma: true
+
+archives:
+  - id: tar
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+  # Raw, unpacked Linux binary published next to the archives.
+  - id: bin
+    ids: [linux]
+    formats: [binary]
+    name_template: contact-immich-picker-bin
+
+checksum:
+  name_template: checksums.txt
+
+aurs:
+  - name: contact-immich-picker-bin
+    ids: [tar]
+    homepage: https://github.com/marco98/contact-immich-picker
+    description: Set CardDAV contact photos from Immich face crops
+    license: MIT
+    maintainers:
+      - marco98
+    depends:
+      - libxkbcommon
+      - wayland
+      - libx11
+      - vulkan-icd-loader
+    private_key: "{{ .Env.AUR_KEY }}"
+    git_url: ssh://aur@aur.archlinux.org/contact-immich-picker-bin.git
+    package: |-
+      install -Dm755 "./contact-immich-picker" "${pkgdir}/usr/bin/contact-immich-picker"
+      install -Dm644 "./LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+
+changelog:
+  use: github
